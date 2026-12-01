@@ -16,7 +16,7 @@ public class TeleopDisplay {
                     return "Strafing Right";
                 } else if ((FL + BR) > 0) {
                     return "Diagonal Up right";
-                } else if {
+                } else {
                     return "Diagonal Down right";
                 }
             }
