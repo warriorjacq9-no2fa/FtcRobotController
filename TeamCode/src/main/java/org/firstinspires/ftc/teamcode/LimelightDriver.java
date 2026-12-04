@@ -30,6 +30,7 @@ public class LimelightDriver {
     /* Instance config variables */
     public double ENCODER_CPR = 537.7;
     public double TURRET_GEAR_RATIO = 1 / 2.75;
+    public double SERVO_MAX_RANGE = 1800; // Max range in degrees
     /*
      * Speed of turret projectile in meters per second
      * Used for calculating lead angle
@@ -174,7 +175,8 @@ public class LimelightDriver {
             position = normalize(position);
             oldEncoder = encoder;
         } else {
-            position = (turretServo.getPosition() * 2 - 1) * Math.PI;
+            double posCenterPi = turretServo.getPosition() * AngleUnit.DEGREES.toRadians(SERVO_MAX_RANGE);
+            position = normalize(posCenterPi - Math.PI);
         }
 
         switch(state) {
@@ -271,9 +273,9 @@ public class LimelightDriver {
         if(turretMotor != null) {
             turretMotor.setVelocity(xUt, AngleUnit.RADIANS);
         } else {
-            turretServo.setPosition(
-                    (normalize(position + xUt * loopTime) / Math.PI + 1) / 2
-            );
+            double posCenterPi = normalize(position + xUt * loopTime) + Math.PI;
+            double fracPos = posCenterPi / AngleUnit.DEGREES.toRadians(SERVO_MAX_RANGE);
+            turretServo.setPosition(fracPos);
         }
 
         if(DEBUG) {
