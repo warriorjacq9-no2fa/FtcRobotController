@@ -6,9 +6,11 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDCoefficients;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 
@@ -36,8 +38,9 @@ public class LimelightDriver {
 
     public double PROJECTILE_SPEED = 0;
 
-    private final Limelight3A ll;
-    private final DcMotorEx turret;
+    private Limelight3A ll;
+    private final DcMotorEx turretMotor;
+    private final Servo turretServo;
     private final Driver driver;
     private final Telemetry telemetry;
     // 0-centered, radians
@@ -75,7 +78,7 @@ public class LimelightDriver {
 
     public LimelightDriver(
             Pose startPose, DistanceUnit units,
-            Limelight3A limelight, DcMotorEx turret,
+            Limelight3A limelight, Object turret,
             Driver driver, Telemetry telemetry
     ) {
         this.targetPose = new Pose(
@@ -83,16 +86,32 @@ public class LimelightDriver {
                 units.toMeters(startPose.y),
                 0
         );
-        this.ll = limelight;
-        this.turret = turret;
+        if(turret instanceof DcMotorEx) {
+            this.turretMotor = (DcMotorEx) turret;
+            this.turretServo = null;
+        } else if(turret instanceof Servo) {
+            this.turretServo = (Servo) turret;
+            this.turretMotor = null;
+        } else {
+            throw new RuntimeException("Turret must be either a Servo or a DcMotorEx");
+        }
         this.driver = driver;
         this.telemetry = telemetry;
 
-        ll.pipelineSwitch(0);
-        ll.start();
+        if(limelight != null) {
+            this.ll = limelight;
+            ll.pipelineSwitch(0);
+            ll.start();
+        } else {
+            this.ll = null;
+        }
 
-        turret.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        turret.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        if(turretMotor != null) {
+            turretMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+            turretMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        } else {
+            turretServo.setDirection(Servo.Direction.FORWARD);
+        }
 
         loopTimer.reset();
 
@@ -142,16 +161,21 @@ public class LimelightDriver {
     }
 
     public void loop() {
-        LLResult res = ll.getLatestResult();
+        LLResult res = null;
+        if(ll != null) res = ll.getLatestResult();
 
         double currentTime = loopTimer.seconds();
         double loopTime = currentTime - lastTime;
         lastTime = currentTime;
 
-        double encoder = turret.getCurrentPosition();
-        position += ((encoder - oldEncoder) / ENCODER_CPR * TURRET_GEAR_RATIO) * 2 * Math.PI;
-        position = normalize(position);
-        oldEncoder = encoder;
+        if(turretMotor != null) {
+            double encoder = turretMotor.getCurrentPosition();
+            position += ((encoder - oldEncoder) / ENCODER_CPR * TURRET_GEAR_RATIO) * 2 * Math.PI;
+            position = normalize(position);
+            oldEncoder = encoder;
+        } else {
+            position = (turretServo.getPosition() * 2 - 1) * Math.PI;
+        }
 
         switch(state) {
             case LL_IDLE:
@@ -244,7 +268,13 @@ public class LimelightDriver {
 
         oldXError = xError;
 
-        turret.setPower(xUt);
+        if(turretMotor != null) {
+            turretMotor.setVelocity(xUt, AngleUnit.RADIANS);
+        } else {
+            turretServo.setPosition(
+                    (normalize(position + xUt * loopTime) / Math.PI + 1) / 2
+            );
+        }
 
         if(DEBUG) {
             telemetry.addData("Angle error", xError);
