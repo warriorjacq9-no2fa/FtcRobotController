@@ -4,6 +4,7 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 
@@ -34,8 +35,8 @@ public class TurboTeleOp extends LinearOpMode {
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake;
-    private DcMotorEx sGate;
-    private DcMotorEx shooter;
+    private CRServo sGate;
+    private DcMotorEx shooter, turret;
     private IMU imu;
 
     private void drive() {
@@ -136,9 +137,9 @@ public class TurboTeleOp extends LinearOpMode {
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
-        sGate = hardwareMap.get(DcMotorEx.class, "sGate");
+        sGate = hardwareMap.get(CRServo.class, "sGate");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        DcMotorEx turret = hardwareMap.get(DcMotorEx.class, "turret");
+        turret = hardwareMap.get(DcMotorEx.class, "turret");
         imu = hardwareMap.get(IMU.class, "imu");
 
         Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
@@ -157,7 +158,8 @@ public class TurboTeleOp extends LinearOpMode {
         Driver driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
         limelightDriver = new LimelightDriver(
                 new Pose(3.66/2, 0, 0), DistanceUnit.METER,
-                ll, turret, driver, telemetry
+                ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
+                driver, telemetry
         );
 
         waitForStart();

@@ -23,9 +23,9 @@ public class LimelightDriver {
     /* Config variables */
     public static boolean DEBUG = true;
     /* Min and max position in radians, positive = CCW */
-    public static double MAX_POSITION = 2.6;
-    public static double MIN_POSITION = -2.6;
-    public static PIDCoefficients pid = new PIDCoefficients(0.025, 0, 0.0001);
+    public static double MAX_POSITION = 0.75;
+    public static double MIN_POSITION = -0.75;
+    public static PIDCoefficients pid = new PIDCoefficients(10, 0, 0);
 
     /* Instance config variables */
     public double ENCODER_CPR = 537.7;
@@ -47,7 +47,7 @@ public class LimelightDriver {
     // 0-centered, radians
     private double position = 0;
     private double targetPosition = 0;
-    Pose targetPose = new Pose(0, 0, 0);
+    Pose targetPose;
     private double oldEncoder = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
     private final ElapsedTime memTrackTimer = new ElapsedTime();
@@ -80,8 +80,10 @@ public class LimelightDriver {
     public LimelightDriver(
             Pose startPose, DistanceUnit units,
             Limelight3A limelight, Object turret,
+            FiducialSets fiducialSet,
             Driver driver, Telemetry telemetry
     ) {
+        this.currentFiducialSet = fiducialSet;
         this.targetPose = new Pose(
                 units.toMeters(startPose.x),
                 units.toMeters(startPose.y),
@@ -211,8 +213,8 @@ public class LimelightDriver {
 
                 // Adjust stored target position for movement
                 targetPose = new Pose(
-                        targetPose.x - currentVelocity.x,
-                        targetPose.y - currentVelocity.y,
+                        targetPose.x - currentVelocity.x * loopTime,
+                        targetPose.y - currentVelocity.y * loopTime,
                         0
                 );
                 break;
@@ -235,7 +237,9 @@ public class LimelightDriver {
                         found = true;
                         Position pos = fid.getTargetPoseCameraSpace().getPosition();
                         targetPose = new Pose(pos.x, pos.y, 0);
-                        targetPosition = normalize(position - fid.getTargetXDegrees());
+                        targetPosition = normalize(
+                                position - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
+                        );
                         break;
                     }
                 }

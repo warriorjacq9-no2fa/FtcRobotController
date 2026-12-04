@@ -264,6 +264,8 @@ public class Driver {
     private final Queue<Command> commands = new ArrayDeque<>();
     private Command currentCmd;
 
+    private double lastLoopTime = 0;
+
     /**
      * To be called during loop() in an OpMode
      */
@@ -292,7 +294,15 @@ public class Driver {
                 heading
         );
 
-        currentVelocity = new Pose(g_dx, g_dy, heading - oldHeading);
+        double currentTime = loopTimer.seconds();
+        double loopTime = currentTime - lastLoopTime;
+        lastLoopTime = currentTime;
+
+        currentVelocity = new Pose(
+                g_dx / loopTime,
+                g_dy / loopTime,
+                (heading - oldHeading) / loopTime
+        );
 
         switch(state) {
             case GET_COMMAND:
