@@ -61,8 +61,9 @@ public class KrowTeleop extends OpMode {
         FrontRight.setPower( FRPower );
         BackLeft.setPower( BLPower );
         BackRight.setPower( BRPower );
-            telemetry.addLine(TeleopDisplay.convert( FLPower , FRPower , BLPower , BRPower ));
+            TeleopDisplay.animate( FLPower , FRPower , BLPower , BRPower );
             telemetry.update();
+            telemetry.addLine();
 
     }
         public void loop(){
