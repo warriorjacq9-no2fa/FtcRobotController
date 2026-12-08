@@ -23,13 +23,13 @@ public class LimelightDriver {
     /* Config variables */
     public static boolean DEBUG = true;
     /* Min and max position in radians, positive = CCW */
-    public static double MAX_POSITION = 0.75;
-    public static double MIN_POSITION = -0.75;
-    public static PIDCoefficients pid = new PIDCoefficients(10, 0, 0);
+    public static double MAX_POSITION = 1.5;
+    public static double MIN_POSITION = -1.5;
+    public static PIDCoefficients pid = new PIDCoefficients(3, 0, 0);
 
     /* Instance config variables */
     public double ENCODER_CPR = 537.7;
-    public double TURRET_GEAR_RATIO = 1 / 2.75;
+    public double TURRET_GEAR_RATIO = 1.0 / 2.75;
     public double SERVO_MAX_RANGE = 1800; // Max range in degrees
     /*
      * Speed of turret projectile in meters per second
@@ -53,6 +53,7 @@ public class LimelightDriver {
     private final ElapsedTime memTrackTimer = new ElapsedTime();
     private double lastTime = 0;
     private double xIntegral = 0, xDerivative = 0, oldXError = 0;
+    private boolean enable = true;
 
     public enum FiducialSets {
         RED_FAR,
@@ -110,8 +111,9 @@ public class LimelightDriver {
         }
 
         if(turretMotor != null) {
+            turretMotor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
             turretMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-            turretMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+            turretMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         } else {
             turretServo.setDirection(Servo.Direction.FORWARD);
         }
@@ -149,14 +151,12 @@ public class LimelightDriver {
         return velocity.y * ux - velocity.x * uy;
     }
 
-    public void enterManualMode(double targetPosition) {
-        this.targetPosition = targetPosition;
-        state = LimelightState.LL_IDLE;
+    public void disable() {
+        enable = false;
     }
 
-    public void exitManualMode() {
-        if(state == LimelightState.LL_IDLE)
-            state = LimelightState.LL_MEM;
+    public void enable() {
+        enable = true;
     }
 
     public void setFiducialSet(FiducialSets set) {
@@ -188,17 +188,37 @@ public class LimelightDriver {
 
             case LL_MEM:
                 if(res != null && res.isValid()) {
-                    state = LimelightState.LL_TRACK; // We got a lock, start tracking
-                    break;
+                    List<LLResultTypes.FiducialResult> fidRes = res.getFiducialResults();
+                    boolean found = false;
+
+                    for(LLResultTypes.FiducialResult fid: fidRes) {
+                        if(fiducialSets[currentFiducialSet.ordinal()].contains(fid.getFiducialId())) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if(found) {
+                        state = LimelightState.LL_TRACK;
+                        break;
+                    }
                 }
 
                 Pose currentPose = driver.getCurrentPose();
                 Pose currentVelocity = driver.getCurrentVelocity();
 
-                double curVelTargetSpace = getPerpendicularVelocity(targetPose, currentVelocity);
+                double curVelTargetSpace = getPerpendicularVelocity(new Pose(
+                        targetPose.x - currentPose.x,
+                        targetPose.y - currentPose.y,
+                        0
+                ), currentVelocity);
 
-                double targetAngle = Math.atan2(targetPose.y, targetPose.x);
-                if(PROJECTILE_SPEED > 0) targetAngle += Math.asin(curVelTargetSpace / PROJECTILE_SPEED);
+                double targetAngle = Math.atan2(
+                        targetPose.y - currentPose.y,
+                        targetPose.x - currentPose.x
+                );
+                if(PROJECTILE_SPEED > 0) targetAngle += Math.asin(
+                        Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
+                );
                 targetAngle = normalize(targetAngle);
                 double currentAngle = normalize(currentPose.heading + position);
 
@@ -236,7 +256,13 @@ public class LimelightDriver {
                     if(fiducialSets[currentFiducialSet.ordinal()].contains(fid.getFiducialId())) {
                         found = true;
                         Position pos = fid.getTargetPoseCameraSpace().getPosition();
-                        targetPose = new Pose(pos.x, pos.y, 0);
+                        Pose cur = driver.getCurrentPose();
+                        double a = cur.heading + position;
+                        targetPose = new Pose(
+                                cur.x + pos.z * Math.cos(a) + pos.x * Math.sin(a),
+                                cur.y + pos.z * Math.sin(a) - pos.x * Math.cos(a),
+                                0
+                        );
                         targetPosition = normalize(
                                 position - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
                         );
@@ -264,32 +290,35 @@ public class LimelightDriver {
             targetPosition = MIN_POSITION;
         }
 
-        double xError = targetPosition - position;
+        if(enable) {
+            double xError = normalize(targetPosition - position);
 
-        xIntegral += xError * loopTime;
+            xIntegral += xError * loopTime;
 
-        xDerivative = filter((xError - oldXError) / loopTime, xDerivative);
+            if(loopTime > 1e-8) xDerivative = filter((xError - oldXError) / loopTime, xDerivative);
+            else xDerivative = 0;
 
-        double xUt = pid.p * xError + pid.i * xIntegral + pid.d * xDerivative;
+            double xUt = pid.p * xError + pid.i * xIntegral + pid.d * xDerivative;
 
-        oldXError = xError;
+            oldXError = xError;
 
-        if(turretMotor != null) {
-            turretMotor.setVelocity(xUt, AngleUnit.RADIANS);
-        } else {
-            double posCenterPi = normalize(position + xUt * loopTime) + Math.PI;
-            double fracPos = posCenterPi / AngleUnit.DEGREES.toRadians(SERVO_MAX_RANGE);
-            turretServo.setPosition(fracPos);
+            if (turretMotor != null) {
+                turretMotor.setVelocity(xUt / TURRET_GEAR_RATIO, AngleUnit.RADIANS);
+            } else {
+                double posCenterPi = normalize(position + xUt * loopTime) + Math.PI;
+                double fracPos = posCenterPi / AngleUnit.DEGREES.toRadians(SERVO_MAX_RANGE);
+                turretServo.setPosition(fracPos);
+            }
+            if(DEBUG) {
+                telemetry.addData("Angle error", xError);
+                telemetry.addData("PID out", xUt);
+                telemetry.addData("PID integral", xIntegral);
+                telemetry.addData("PID derivative", xDerivative);
+                telemetry.addData("Position", position);
+                telemetry.addData("Loop time", loopTime);
+            }
         }
 
-        if(DEBUG) {
-            telemetry.addData("Angle error", xError);
-            telemetry.addData("PID out", xUt);
-            telemetry.addData("PID integral", xIntegral);
-            telemetry.addData("PID derivative", xDerivative);
-            telemetry.addData("Position", position);
-            telemetry.addData("Loop time", loopTime);
-        }
         telemetry.addData("Fiducial set", currentFiducialSet);
         telemetry.addData("State", state);
     }
