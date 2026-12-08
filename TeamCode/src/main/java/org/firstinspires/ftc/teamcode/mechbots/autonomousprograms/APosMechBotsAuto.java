@@ -20,6 +20,10 @@ public class APosMechBotsAuto extends OpMode {
     private DcMotorEx frontLeft = null;
     private DcMotorEx backRight = null;
     private DcMotorEx backLeft = null;
+
+    private DcMotorEx shooter = null;
+
+    private DcMotorEx sGate = null;
     private final ElapsedTime timer = new ElapsedTime();
 
     //Should this be a state machine? I don't know. Is it going to be a state machine? Yeah, unless someone tells me no.
@@ -37,6 +41,19 @@ public class APosMechBotsAuto extends OpMode {
     private AutoState state = AutoState.INIT;
 
     private RobotType robotType = RobotType.MAINBOT;
+
+    @Override
+    public void init_loop() {
+        if (gamepad1.b) {
+            robotType = RobotType.TESTGUY;
+        }
+        else if (gamepad1.a) {
+            robotType = RobotType.MAINBOT;
+        }
+        telemetry.addData("Selected Robot Type: ", robotType);
+        telemetry.addLine("A (x) for MAINBOT, B (circle) for TESTGUY");
+    }
+
 
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -56,19 +73,13 @@ public class APosMechBotsAuto extends OpMode {
         frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+
+        if (robotType == RobotType.MAINBOT) {
+            shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+            sGate = hardwareMap.get(DcMotorEx.class, "sGate");
+        }
         }
 
-    @Override
-    public void init_loop() {
-        if (gamepad1.b) {
-            robotType = RobotType.TESTGUY;
-        }
-        else if (gamepad1.a) {
-            robotType = RobotType.MAINBOT;
-        }
-        telemetry.addData("Selected Robot Type: ", robotType);
-        telemetry.addLine("A (x) for MAINBOT, B (circle) for TESTGUY");
-    }
 
     //Drive function. 'a' is for forward, 'b' is for strafe, 'c' is for turn. Positive goes right, negative goes left (I think).
     public void drive(double forward, double strafe, double turn) {
@@ -86,7 +97,10 @@ public class APosMechBotsAuto extends OpMode {
             case INIT:
                 if (timer.seconds() < 0.5) {
                     drive(0.0, 0.0, 0.0);
-                    telemetry.addLine("INIT");
+                    if (robotType == RobotType.MAINBOT) {
+
+                    }
+                    telemetry.addLine("INIT (+SHOOT)");
                     telemetry.update();
                 }
                 else {
