@@ -31,7 +31,7 @@ public class TurboTeleOp extends LinearOpMode {
      * from mm/s
      */
     private static final double SPEED = (750) / 52.0;
-    private static final double SHOOTER_SPEED = 500;
+    private static final double SHOOTER_SPEED = 250;
 
     private LimelightDriver limelightDriver;
 
@@ -65,8 +65,6 @@ public class TurboTeleOp extends LinearOpMode {
         telemetry.addData("Heading", heading);
     }
 
-    double targetPosition = 0;
-
     private void runShooter() {
         if(gamepad2.left_bumper)
             sGate.setPower(0.5);
@@ -92,11 +90,11 @@ public class TurboTeleOp extends LinearOpMode {
         }
 
         if(gamepad2.right_trigger_pressed) {
-            targetPosition += Math.pow(gamepad2.right_stick_x, 3);
-            normalize(targetPosition);
-            limelightDriver.enterManualMode(targetPosition);
+            limelightDriver.disable();
+            double x = Math.pow(gamepad2.right_stick_x, 5);
+            turret.setVelocity(x * (Math.PI / 2), AngleUnit.RADIANS);
         } else {
-            limelightDriver.exitManualMode();
+            limelightDriver.enable();
         }
 
         if(gamepad2.aWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
@@ -109,7 +107,7 @@ public class TurboTeleOp extends LinearOpMode {
         if(gamepad1.a) {
             intake.setPower(0);
         } else {
-            intake.setPower(1);
+            intake.setPower(0.5);
         }
     }
     private void driveGlobal() {
