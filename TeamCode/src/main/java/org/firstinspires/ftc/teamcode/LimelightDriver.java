@@ -23,8 +23,8 @@ public class LimelightDriver {
     /* Config variables */
     public static boolean DEBUG = true;
     /* Min and max position in radians, positive = CCW */
-    public static double MAX_POSITION = 1.5;
-    public static double MIN_POSITION = -1.5;
+    public static double MAX_POSITION = 1;
+    public static double MIN_POSITION = -1;
     public static PIDCoefficients pid = new PIDCoefficients(3, 0, 0);
 
     /* Instance config variables */
