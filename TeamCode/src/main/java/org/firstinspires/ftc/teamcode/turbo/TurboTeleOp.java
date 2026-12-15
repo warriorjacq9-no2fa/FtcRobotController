@@ -38,7 +38,7 @@ public class TurboTeleOp extends LinearOpMode {
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake;
     private CRServo sGate;
-    private DcMotorEx shooter, turret;
+    private DcMotorEx up, shooter, turret;
     private IMU imu;
 
     private void drive() {
@@ -66,10 +66,13 @@ public class TurboTeleOp extends LinearOpMode {
     }
 
     private void runShooter() {
-        if(gamepad2.left_bumper)
-            sGate.setPower(0.5);
-        else
+        if(gamepad2.left_bumper) {
+            sGate.setPower(1);
+            up.setPower(1);
+        } else {
             sGate.setPower(0);
+            up.setPower(0);
+        }
 
         if(gamepad2.left_trigger_pressed) {
             /*
@@ -91,7 +94,7 @@ public class TurboTeleOp extends LinearOpMode {
 
         if(gamepad2.right_trigger_pressed) {
             limelightDriver.disable();
-            double x = Math.pow(gamepad2.right_stick_x, 5);
+            double x = -Math.pow(gamepad2.right_stick_x, 5);
             turret.setVelocity(x * (Math.PI / 2), AngleUnit.RADIANS);
         } else {
             limelightDriver.enable();
@@ -138,6 +141,7 @@ public class TurboTeleOp extends LinearOpMode {
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
+        up = hardwareMap.get(DcMotorEx.class, "up");
         sGate = hardwareMap.get(CRServo.class, "sGate");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         turret = hardwareMap.get(DcMotorEx.class, "turret");
