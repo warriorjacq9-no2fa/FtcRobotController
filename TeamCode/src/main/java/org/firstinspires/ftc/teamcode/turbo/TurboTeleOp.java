@@ -64,6 +64,7 @@ public class TurboTeleOp extends LinearOpMode {
         heading = normalize(imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
         telemetry.addData("Heading", heading);
     }
+    private double pos = 0;
 
     private void runShooter() {
         if(gamepad2.left_bumper) {
@@ -93,11 +94,10 @@ public class TurboTeleOp extends LinearOpMode {
         }
 
         if(gamepad2.right_trigger_pressed) {
-            limelightDriver.disable();
-            double x = -Math.pow(gamepad2.right_stick_x, 5);
-            turret.setVelocity(x * (Math.PI / 2), AngleUnit.RADIANS);
+            pos -= Math.pow(gamepad2.right_stick_x, 5);
+            limelightDriver.overrideTargeting(pos);
         } else {
-            limelightDriver.enable();
+            limelightDriver.enableTargeting();
         }
 
         if(gamepad2.aWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
@@ -110,7 +110,7 @@ public class TurboTeleOp extends LinearOpMode {
         if(gamepad1.a) {
             intake.setPower(0);
         } else {
-            intake.setPower(0.5);
+            intake.setPower(-0.5);
         }
     }
     private void driveGlobal() {
@@ -154,6 +154,7 @@ public class TurboTeleOp extends LinearOpMode {
                 RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
         );
         imu.initialize(new IMU.Parameters(orientationOnRobot));
+        imu.resetYaw();
 
         intake.setDirection(DcMotorEx.Direction.REVERSE);
 
