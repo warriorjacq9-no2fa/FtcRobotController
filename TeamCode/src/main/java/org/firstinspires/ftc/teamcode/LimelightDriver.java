@@ -23,8 +23,8 @@ public class LimelightDriver {
     /* Config variables */
     public static boolean DEBUG = true;
     /* Min and max position in radians, positive = CCW */
-    public static double MAX_POSITION = 1.5;
-    public static double MIN_POSITION = -1.5;
+    public double MAX_POSITION;
+    public double MIN_POSITION;
     public static PIDCoefficients pid = new PIDCoefficients(3, 0, 0);
 
     /* Instance config variables */
@@ -80,6 +80,7 @@ public class LimelightDriver {
 
     public LimelightDriver(
             Pose startPose, DistanceUnit units,
+            double maxPos, double minPos, AngleUnit aUnits,
             Limelight3A limelight, Object turret,
             FiducialSets fiducialSet,
             Driver driver, Telemetry telemetry
@@ -101,6 +102,9 @@ public class LimelightDriver {
         }
         this.driver = driver;
         this.telemetry = telemetry;
+
+        this.MAX_POSITION = aUnits.toRadians(maxPos);
+        this.MIN_POSITION = aUnits.toRadians(minPos);
 
         if(limelight != null) {
             this.ll = limelight;
@@ -307,7 +311,14 @@ public class LimelightDriver {
         if (turretMotor != null) {
             turretMotor.setVelocity(xUt / TURRET_GEAR_RATIO, AngleUnit.RADIANS);
         } else {
-            double posCenterPi = normalize(position + xUt * loopTime) + Math.PI;
+            double nextPosition = normalize(position + xUt * loopTime);
+            if(nextPosition > MAX_POSITION) {
+                targetPosition = MAX_POSITION;
+            }
+            if(targetPosition < MIN_POSITION) {
+                targetPosition = MIN_POSITION;
+            }
+            double posCenterPi = nextPosition + Math.PI;
             double fracPos = posCenterPi / AngleUnit.DEGREES.toRadians(SERVO_MAX_RANGE);
             turretServo.setPosition(fracPos);
         }

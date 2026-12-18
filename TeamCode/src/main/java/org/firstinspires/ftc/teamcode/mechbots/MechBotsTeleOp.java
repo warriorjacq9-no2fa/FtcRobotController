@@ -1,12 +1,20 @@
 package org.firstinspires.ftc.teamcode.mechbots;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.Driver;
+import org.firstinspires.ftc.teamcode.LimelightDriver;
+import org.firstinspires.ftc.teamcode.Pose;
 
 /*
  * The FTC controller has two types of operation
@@ -27,7 +35,9 @@ public class MechBotsTeleOp extends LinearOpMode {
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake, sGate, shooter;
+    private Servo gate, turret;
     private IMU imu;
+    private LimelightDriver llDriver;
 
     private void drive() {
         /* Use x^3 for better sensitivity in the middle range of the joystick */
@@ -61,11 +71,12 @@ public class MechBotsTeleOp extends LinearOpMode {
         }
     }
 
+    double pos = 0;
     private void runShooter() {
         if(gamepad2.left_bumper)
-            sGate.setPower(1);
+            gate.setPosition(0.5);
         else
-            sGate.setPower(0);
+            gate.setPosition(0);
 
         if(gamepad2.left_trigger_pressed) {
             /*
@@ -78,11 +89,31 @@ public class MechBotsTeleOp extends LinearOpMode {
              */
 
             shooter.setVelocity(
-                    SHOOTER_SPEED + 100 * Math.cbrt(gamepad2.left_trigger - 0.5)
+                    SHOOTER_SPEED + 50 * Math.cbrt(gamepad2.left_trigger - 0.5)
             );
+            sGate.setPower(1);
         } else {
             shooter.setPower(0);
+            sGate.setPower(0);
         }
+
+        if(gamepad2.right_trigger_pressed) {
+            pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
+            if(pos > llDriver.MAX_POSITION) {
+                pos = llDriver.MAX_POSITION;
+            }
+            if(pos < llDriver.MIN_POSITION) {
+                pos = llDriver.MIN_POSITION;
+            }
+            llDriver.overrideTargeting(pos);
+        } else {
+            llDriver.enableTargeting();
+        }
+
+        if(gamepad2.aWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
+        else if(gamepad2.bWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
+        else if(gamepad2.xWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
+        else if(gamepad2.yWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
     }
     private void driveGlobal() {
         /* Use x^3 for less sensitivity in the middle range of the joystick */
@@ -101,6 +132,7 @@ public class MechBotsTeleOp extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         /*
          * Get pointers to the motors in the robot
          * The deviceName string is the name we
@@ -112,8 +144,11 @@ public class MechBotsTeleOp extends LinearOpMode {
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         sGate = hardwareMap.get(DcMotorEx.class, "sGate");
+        gate = hardwareMap.get(Servo.class, "gate");
+        turret = hardwareMap.get(Servo.class, "turret");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
         imu = hardwareMap.get(IMU.class, "imu");
+        Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.DOWN,
                 RevHubOrientationOnRobot.UsbFacingDirection.LEFT
@@ -143,6 +178,18 @@ public class MechBotsTeleOp extends LinearOpMode {
         backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         backRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
+        Driver driver = new Driver(
+                frontLeft, frontRight, backLeft, backRight,
+                imu, telemetry
+        );
+
+        llDriver = new LimelightDriver(
+                new Pose(0, 3.66/2, 0), DistanceUnit.METER,
+                45, -45, AngleUnit.DEGREES,
+                ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
+                driver, telemetry
+        );
+
         waitForStart();
 
         while(opModeIsActive()) {
@@ -164,6 +211,8 @@ public class MechBotsTeleOp extends LinearOpMode {
             } else {
                 drive();
             }
+            driver.loop();
+            llDriver.loop();
             telemetry.update();
         }
     }

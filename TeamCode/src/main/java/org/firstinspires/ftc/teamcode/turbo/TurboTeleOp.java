@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -38,7 +39,8 @@ public class TurboTeleOp extends LinearOpMode {
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake;
     private CRServo sGate;
-    private DcMotorEx up, shooter, turret;
+    private DcMotorEx up, shooter;
+    private Servo turret;
     private IMU imu;
 
     private void drive() {
@@ -86,7 +88,7 @@ public class TurboTeleOp extends LinearOpMode {
              */
 
             shooter.setVelocity(
-                    SHOOTER_SPEED + 50 * Math.pow(gamepad2.left_trigger - 0.5, 1.0 / 3),
+                    SHOOTER_SPEED + 50 * Math.cbrt(gamepad2.left_trigger - 0.5),
                     AngleUnit.RADIANS
             );
         } else {
@@ -94,7 +96,13 @@ public class TurboTeleOp extends LinearOpMode {
         }
 
         if(gamepad2.right_trigger_pressed) {
-            pos -= Math.pow(gamepad2.right_stick_x, 5);
+            pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
+            if(pos > limelightDriver.MAX_POSITION) {
+                pos = limelightDriver.MAX_POSITION;
+            }
+            if(pos < limelightDriver.MIN_POSITION) {
+                pos = limelightDriver.MIN_POSITION;
+            }
             limelightDriver.overrideTargeting(pos);
         } else {
             limelightDriver.enableTargeting();
@@ -144,7 +152,7 @@ public class TurboTeleOp extends LinearOpMode {
         up = hardwareMap.get(DcMotorEx.class, "up");
         sGate = hardwareMap.get(CRServo.class, "sGate");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        turret = hardwareMap.get(DcMotorEx.class, "turret");
+        turret = hardwareMap.get(Servo.class, "turret");
         imu = hardwareMap.get(IMU.class, "imu");
 
         Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
@@ -164,6 +172,7 @@ public class TurboTeleOp extends LinearOpMode {
         Driver driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
         limelightDriver = new LimelightDriver(
                 new Pose(3.66/2, 0, 0), DistanceUnit.METER,
+                90, -90, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
         );
