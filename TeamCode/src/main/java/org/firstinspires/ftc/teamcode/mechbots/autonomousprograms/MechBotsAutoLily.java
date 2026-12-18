@@ -181,7 +181,111 @@ public class MechBotsAutoLily extends OpMode {
             telemetry.update();
             return false;
         } else {
-            state = AutoState.SHOOT;
+            timeToExecute += timer.seconds();
+            timer.reset();
+            return true;
+        }
+    }
+
+    public boolean runCaseB() {
+        timeToExecute = 0.0;
+        double turnTime = (robotType == RobotType.MAINBOT) ? 2.0 : 2.5;
+        double turnVelocity = (robotType == RobotType.MAINBOT) ? 0.11 : 0.09;
+        if (timer.seconds() < turnTime) {
+            drive(turnVelocity, 0.0, -0.2);
+            telemetry.addLine("TURN in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (8 + turnTime)) {
+            drive(0.2, 0.0, 0.0);
+            telemetry.addLine("DRIVE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (8 + turnTime + turnTime)) {
+            drive(-turnVelocity, 0.0, 0.2);
+            telemetry.addLine("TURN in progress...");
+            telemetry.update();
+            return false;
+        }
+        else {
+            timeToExecute += timer.seconds();
+            timer.reset();
+            return true;
+        }
+    }
+
+    public boolean runCaseC() {
+        timeToExecute = 0.0;
+        double turnTime = (robotType == RobotType.MAINBOT) ? 2.0 : 2.5;
+        double turnVelocity = (robotType == RobotType.MAINBOT) ? 0.11 : 0.09;
+        if (timer.seconds() < 2) {
+            drive(0.0, -0.2, 0.0);
+            telemetry.addLine("STRAFE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (8 + 2)) {
+            drive(0.2, 0.0, 0.0);
+            telemetry.addLine("DRIVE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (8 + 2 + turnTime)) {
+            drive(-turnVelocity, 0.0, 0.2);
+            telemetry.addLine("TURN in progress...");
+            telemetry.update();
+            return false;
+        }
+        else {
+            timeToExecute += timer.seconds();
+            timer.reset();
+            return true;
+        }
+    }
+
+    public boolean runCaseD() {
+        timeToExecute = 0.0;
+        double turnTime = (robotType == RobotType.MAINBOT) ? 2.0 : 2.5;
+        double turnVelocity = (robotType == RobotType.MAINBOT) ? 0.11 : 0.09;
+        if (timer.seconds() < 2) {
+            drive(0.2, 0.0, 0.0);
+            telemetry.addLine("DRIVE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (2 + 4)) {
+            drive(0.0, -0.2, 0.0);
+            telemetry.addLine("STRAFE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (2 + 4 + 10)) {
+            drive(0.2, 0.0, 0.0);
+            telemetry.addLine("DRIVE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (2 + 4 + 10 + turnTime)) {
+            drive(turnVelocity, 0.0, 0.2);
+            telemetry.addLine("TURN in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (2 + 4 + 10 + turnTime + 6)) {
+            drive(0.2, 0.0, 0.0);
+            telemetry.addLine("DRIVE in progress...");
+            telemetry.update();
+            return false;
+        }
+        else if (timer.seconds() < (22 + turnTime + turnTime)) {
+            drive(-turnVelocity, 0.0, 0.2);
+            telemetry.addLine("TURN in progress...");
+            telemetry.update();
+            return false;
+        }
+        else {
             timeToExecute += timer.seconds();
             timer.reset();
             return true;
@@ -198,93 +302,37 @@ public class MechBotsAutoLily extends OpMode {
 
         switch (positionState) {
             case A:
-                boolean done = runCaseA();
-                telemetry.addData("done? ", done);
-                if (done) {
+                boolean doneA = runCaseA();
+                telemetry.addData("done? ", doneA);
+                if (doneA) {
                     positionState = Position.SHOOTANDPARK;
                 }
                 break;
 
             case B:
-                switch (state) {
-                    case DRIVE:
-                        timeToExecute = 0.0;
-                        double turnTime = (robotType == RobotType.MAINBOT) ? 2.0 : 2.5;
-                        double turnVelocity = (robotType == RobotType.MAINBOT) ? 0.11 : 0.09;
-                        if (timer.seconds() < turnTime) {
-                            drive(turnVelocity, 0.0, -0.2);
-                            telemetry.addLine("TURN in progress...");
-                            telemetry.update();
-                        }
-                        else if (timer.seconds() < (8 + turnTime)) {
-                            drive(0.2, 0.0, 0.0);
-                            telemetry.addLine("DRIVE in progress...");
-                            telemetry.update();
-                        }
-                        else if (timer.seconds() < (8 + turnTime + turnVelocity)) {
-                            drive(-turnVelocity, 0.0, 0.2);
-                            telemetry.addLine("TURN in progress...");
-                            telemetry.update();
-                        }
-                        else {
-                            state = AutoState.SHOOT;
-                            timeToExecute += timer.seconds();
-                            timer.reset();
-                        }
-                        break;
-
-                    case SHOOT:
-                        if (robotType == RobotType.TESTGUY) {
-                            break;
-                        } else {
-                            if (timer.seconds() < 2) {
-                                shootPrep();
-                                telemetry.addLine("SHOOT PREP in progress...");
-                                telemetry.update();
-                            } else if (timer.seconds() < 4) {
-                                shoot();
-                                telemetry.addLine("SHOOT in progress...");
-                                telemetry.update();
-                            } else {
-                                telemetry.addLine("SHOT");
-                                telemetry.update();
-                                state = AutoState.PARK;
-                                timeToExecute += timer.seconds();
-                                timer.reset();
-                            }
-                        }
-                        break;
-
-                    case PARK:
-                        turnTime = (robotType == RobotType.MAINBOT) ? 2.0 : 2.5;
-                        turnVelocity = (robotType == RobotType.MAINBOT) ? 0.11 : 0.09;
-                        if (timer.seconds() < turnTime) {
-                            drive(turnVelocity, 0.0, -0.2);
-                            telemetry.addLine("TURN in progress...");
-                            telemetry.update();
-                        } else if (timer.seconds() < (9.5 + turnTime)) {
-                            drive(-0.2, 0.0, 0.0);
-                            telemetry.addLine("PARK in progress...");
-                            telemetry.update();
-                            timeToExecute += timer.seconds();
-                        } else {
-                            drive(0.0, 0.0, 0.0);
-                            telemetry.addLine("PARKED");
-                            telemetry.addLine("Time Taken to Execute: " + timeToExecute);
-                            telemetry.update();
-                        }
-                        break;
-
+                boolean doneB = runCaseB();
+                telemetry.addData("done? ", doneB);
+                if (doneB) {
+                    positionState = Position.SHOOTANDPARK;
                 }
                 break;
 
             case C:
-                telemetry.addLine("Sorry, no code yet, but at least the position selection works! (Start Pos C)");
+                boolean doneC = runCaseC();
+                telemetry.addData("done? ", doneC);
+                if (doneC) {
+                    positionState = Position.SHOOTANDPARK;
+                }
                 break;
 
             case D:
-                telemetry.addLine("Sorry, no code yet, but at least the position selection works! (Start Pos D)");
+                boolean doneD = runCaseD();
+                telemetry.addData("done? ", doneD);
+                if (doneD) {
+                    positionState = Position.SHOOTANDPARK;
+                }
                 break;
+
             case SHOOTANDPARK:
                 boolean done1 = shootAndPark();
                 if (done1) {
