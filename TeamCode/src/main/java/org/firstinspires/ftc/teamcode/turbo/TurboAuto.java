@@ -61,7 +61,7 @@ public class TurboAuto extends OpMode {
         driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
         limelightDriver = new LimelightDriver(
                 new Pose(3.66/2, 0, 0), DistanceUnit.METER,
-                90, -90, AngleUnit.DEGREES,
+                90, -90, 300, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
         );
