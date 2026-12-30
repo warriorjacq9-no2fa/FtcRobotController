@@ -7,6 +7,7 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -32,7 +33,7 @@ public class TurboTeleOp extends LinearOpMode {
      * from mm/s
      */
     private static final double SPEED = (750) / 52.0;
-    private static final double SHOOTER_SPEED = 250;
+    private double SHOOTER_POWER = 0.6;
 
     private LimelightDriver limelightDriver;
 
@@ -87,16 +88,13 @@ public class TurboTeleOp extends LinearOpMode {
              * using x - 0.5)
              */
 
-            shooter.setVelocity(
-                    SHOOTER_SPEED + 50 * Math.cbrt(gamepad2.left_trigger - 0.5),
-                    AngleUnit.RADIANS
-            );
+            shooter.setPower(SHOOTER_POWER);
         } else {
             shooter.setPower(0);
         }
 
         if(gamepad2.right_trigger_pressed) {
-            pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
+            pos += 0.1 * Math.pow(gamepad2.right_stick_x, 3);
             if(pos > limelightDriver.MAX_POSITION) {
                 pos = limelightDriver.MAX_POSITION;
             }
@@ -104,9 +102,14 @@ public class TurboTeleOp extends LinearOpMode {
                 pos = limelightDriver.MIN_POSITION;
             }
             limelightDriver.overrideTargeting(pos);
+            telemetry.addData("Manual position", pos);
         } else {
             limelightDriver.enableTargeting();
         }
+
+        if(gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
+        if(gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
+        telemetry.addData("Shooter power", SHOOTER_POWER);
 
         if(gamepad2.aWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
         else if(gamepad2.bWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
@@ -118,7 +121,7 @@ public class TurboTeleOp extends LinearOpMode {
         if(gamepad1.a) {
             intake.setPower(0);
         } else {
-            intake.setPower(-0.5);
+            intake.setPower(-0.75);
         }
     }
     private void driveGlobal() {
@@ -165,6 +168,7 @@ public class TurboTeleOp extends LinearOpMode {
         imu.resetYaw();
 
         intake.setDirection(DcMotorEx.Direction.REVERSE);
+        shooter.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         frontRight.setDirection(DcMotorEx.Direction.REVERSE);
         backRight.setDirection(DcMotorEx.Direction.REVERSE);
@@ -183,6 +187,11 @@ public class TurboTeleOp extends LinearOpMode {
             runImu();
             runIntake();
             runShooter();
+            if(gamepad1.left_trigger_pressed) {
+                intake.setPower(0.75);
+                sGate.setPower(-1);
+                up.setPower(-1);
+            }
             if(gamepad1.right_bumper) {
                 imu.resetYaw();
             }

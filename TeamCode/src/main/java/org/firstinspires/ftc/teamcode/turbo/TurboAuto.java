@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -41,7 +42,7 @@ public class TurboAuto extends OpMode {
         DcMotorEx frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         DcMotorEx backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
         DcMotorEx backRight = hardwareMap.get(DcMotorEx.class, "backRight");
-        DcMotorEx turret = hardwareMap.get(DcMotorEx.class, "turret");
+        Servo turret = hardwareMap.get(Servo.class, "turret");
         IMU imu = hardwareMap.get(IMU.class, "imu");
 
         Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
@@ -75,8 +76,8 @@ public class TurboAuto extends OpMode {
         switch(state) {
             case INIT:
                 driver.doCommand(new DriveCommand(
-                        new Pose(300, 1100, 0),
-                        AngleUnit.DEGREES, DistanceUnit.MM,
+                        new Pose(1, 12, 0),
+                        AngleUnit.DEGREES, DistanceUnit.INCH,
                         driver
                 ));
                 driver.doCommand(new WaitCommand(1));

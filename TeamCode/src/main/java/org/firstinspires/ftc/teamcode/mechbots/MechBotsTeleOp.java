@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -31,7 +32,7 @@ public class MechBotsTeleOp extends LinearOpMode {
      * from mm/s
      */
     private static final double SPEED = (500) / 52.0;
-    private static final double SHOOTER_SPEED = (4100.0 / 60) * 28;
+    private double SHOOTER_POWER = 0.15;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake, sGate, shooter;
@@ -73,31 +74,18 @@ public class MechBotsTeleOp extends LinearOpMode {
 
     double pos = 0;
     private void runShooter() {
-        if(gamepad2.left_bumper)
-            gate.setPosition(0.5);
-        else
-            gate.setPosition(0);
-
         if(gamepad2.left_trigger_pressed) {
-            /*
-             * This just adds a small variance to
-             * the shooter control. Using x^1/3
-             * on the trigger makes it more
-             * sensitive close to 0 (or in our
-             * case 0.5 since we shift the graph
-             * using x - 0.5)
-             */
-
-            shooter.setVelocity(
-                    SHOOTER_SPEED + 50 * Math.cbrt(gamepad2.left_trigger - 0.5)
-            );
-            sGate.setPower(1);
+            shooter.setPower(SHOOTER_POWER);
         } else {
             shooter.setPower(0);
-            sGate.setPower(0);
         }
+        if(gamepad2.right_trigger_pressed) sGate.setPower(0.5);
+        else sGate.setPower(0);
+        if(gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
+        if(gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
+        telemetry.addData("Shooter power", SHOOTER_POWER);
 
-        if(gamepad2.right_trigger_pressed) {
+        /*if(gamepad2.right_trigger_pressed) {
             pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
             if(pos > llDriver.MAX_POSITION) {
                 pos = llDriver.MAX_POSITION;
@@ -108,7 +96,7 @@ public class MechBotsTeleOp extends LinearOpMode {
             llDriver.overrideTargeting(pos);
         } else {
             llDriver.enableTargeting();
-        }
+        }*/
 
         if(gamepad2.aWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
         else if(gamepad2.bWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
@@ -155,6 +143,8 @@ public class MechBotsTeleOp extends LinearOpMode {
         );
         imu.initialize(new IMU.Parameters(orientationOnRobot));
 
+        turret.setPosition(0.5);
+
         intake.setDirection(DcMotorEx.Direction.REVERSE);
         sGate.setDirection(DcMotorEx.Direction.REVERSE);
 
@@ -197,7 +187,6 @@ public class MechBotsTeleOp extends LinearOpMode {
             if(gamepad1.left_trigger_pressed) {
                 intake.setPower(-0.5);
                 sGate.setPower(-1);
-                shooter.setPower(-0.5);
             } else {
                 runIntake();
                 runShooter();
@@ -212,7 +201,7 @@ public class MechBotsTeleOp extends LinearOpMode {
                 drive();
             }
             driver.loop();
-            llDriver.loop();
+            //llDriver.loop();
             telemetry.update();
         }
     }

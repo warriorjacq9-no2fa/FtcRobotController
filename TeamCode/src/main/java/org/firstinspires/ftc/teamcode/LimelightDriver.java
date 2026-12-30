@@ -96,6 +96,7 @@ public class LimelightDriver {
             this.turretServo = null;
         } else if(turret instanceof Servo) {
             this.turretServo = (Servo) turret;
+            this.turretServo.setPosition(0.5);
             this.turretMotor = null;
         } else {
             throw new RuntimeException("Turret must be either a Servo or a DcMotorEx");
@@ -105,6 +106,7 @@ public class LimelightDriver {
 
         this.MAX_POSITION = aUnits.toRadians(maxPos);
         this.MIN_POSITION = aUnits.toRadians(minPos);
+        this.SERVO_MAX_RANGE = aUnits.toRadians(servoMax);
 
         if(limelight != null) {
             this.ll = limelight;
@@ -182,8 +184,11 @@ public class LimelightDriver {
             position = normalize(position);
             oldEncoder = encoder;
         } else {
-            double posCenterPi = turretServo.getPosition() * SERVO_MAX_RANGE;
-            position = normalize(posCenterPi - Math.PI);
+            position = normalize(
+            (turretServo.getPosition() - 0.5)
+                    * SERVO_MAX_RANGE
+                    * TURRET_GEAR_RATIO
+            );
         }
 
         if(enable) {
@@ -311,16 +316,15 @@ public class LimelightDriver {
         if (turretMotor != null) {
             turretMotor.setVelocity(xUt / TURRET_GEAR_RATIO, AngleUnit.RADIANS);
         } else {
-            double nextPosition = normalize(position + xUt * loopTime);
-            if(nextPosition > MAX_POSITION) {
-                targetPosition = MAX_POSITION;
-            }
-            if(targetPosition < MIN_POSITION) {
-                targetPosition = MIN_POSITION;
-            }
-            double posCenterPi = nextPosition + Math.PI;
-            double fracPos = posCenterPi / SERVO_MAX_RANGE;
-            turretServo.setPosition(fracPos);
+            double clamped = Math.max(MIN_POSITION,
+                    Math.min(MAX_POSITION, targetPosition));
+
+            double servoPosition = 0.5
+                    + clamped / (SERVO_MAX_RANGE * TURRET_GEAR_RATIO);
+
+            servoPosition = Math.max(0, Math.min(1, servoPosition));
+
+            turretServo.setPosition(servoPosition);
         }
         if(DEBUG) {
             telemetry.addData("Angle error", xError);
