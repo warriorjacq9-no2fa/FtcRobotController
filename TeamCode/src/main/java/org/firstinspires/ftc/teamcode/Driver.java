@@ -129,17 +129,6 @@ public class Driver {
     }
 
     /**
-     * Get current pose relative to when the
-     * Driver class was initialized
-     * This result is only valid if {@link #loop()}
-     * is called every loop
-     * @return Current pose
-     */
-    public Pose getCurrentPose() {
-        return currentPose;
-    }
-
-    /**
      * Get current velocities
      * This result is only valid if {@link #loop()}
      * is called every loop
@@ -154,16 +143,6 @@ public class Driver {
                 distanceUnits.fromMeters(currentVelocity.y),
                 angleUnits.fromRadians(currentVelocity.heading)
         );
-    }
-
-    /**
-     * Get current velocities
-     * This result is only valid if {@link #loop()}
-     * is called every loop
-     * @return Current pose
-     */
-    public Pose getCurrentVelocity() {
-        return currentVelocity;
     }
 
     /**

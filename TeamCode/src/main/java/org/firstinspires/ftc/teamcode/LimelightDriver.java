@@ -156,7 +156,7 @@ public class LimelightDriver {
                     // Just do nothing here
                     break;
 
-                case LL_MEM:
+                case LL_MEM: {
                     if (res != null && res.isValid()) {
                         List<LLResultTypes.FiducialResult> fidRes = res.getFiducialResults();
                         boolean found = false;
@@ -173,8 +173,8 @@ public class LimelightDriver {
                         }
                     }
 
-                    Pose currentPose = driver.getCurrentPose();
-                    Pose currentVelocity = driver.getCurrentVelocity();
+                    Pose currentPose = driver.getCurrentPose(AngleUnit.RADIANS, DistanceUnit.METER);
+                    Pose currentVelocity = driver.getCurrentVelocity(AngleUnit.RADIANS, DistanceUnit.METER);
 
                     double curVelTargetSpace = getPerpendicularVelocity(new Pose(
                             targetPose.x - currentPose.x,
@@ -186,7 +186,7 @@ public class LimelightDriver {
                             targetPose.y - currentPose.y,
                             targetPose.x - currentPose.x
                     );
-                    if(PROJECTILE_SPEED > 0) targetAngle += Math.asin(
+                    if (PROJECTILE_SPEED > 0) targetAngle += Math.asin(
                             Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
                     );
                     targetAngle = normalize(targetAngle);
@@ -205,8 +205,9 @@ public class LimelightDriver {
                             0
                     );
                     break;
+                }
 
-                case LL_TRACK:
+                case LL_TRACK: {
                     if (res == null || !res.isValid()) {
                         if (memTrackTimer.seconds() > 0.1) {
                             memTrackTimer.reset();
@@ -223,7 +224,7 @@ public class LimelightDriver {
                         if (fiducialSets[currentFiducialSet.ordinal()].contains(fid.getFiducialId())) {
                             found = true;
                             Position pos = fid.getTargetPoseCameraSpace().getPosition();
-                            Pose cur = driver.getCurrentPose();
+                            Pose cur = driver.getCurrentPose(AngleUnit.RADIANS, DistanceUnit.METER);
                             double a = cur.heading + targetPosition;
                             targetPose = new Pose(
                                     cur.x + pos.z * Math.cos(a) + pos.x * Math.sin(a),
@@ -248,6 +249,7 @@ public class LimelightDriver {
 
                     memTrackTimer.reset();
                     break;
+                }
             }
         }
 
