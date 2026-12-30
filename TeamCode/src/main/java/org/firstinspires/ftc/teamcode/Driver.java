@@ -161,10 +161,9 @@ public class Driver {
         double x = distanceUnits.toMeters(dPose.x) - currentPose.x;
         double y = distanceUnits.toMeters(dPose.y) - currentPose.y;
         double rxError = angleUnits.toRadians(dPose.heading) - currentPose.heading;
-        if (
-                Math.abs(x) < TOLERANCE_M &&
-                        Math.abs(y) < TOLERANCE_M &&
-                        Math.abs(rxError) < TOLERANCE_RAD
+        if (Math.abs(x) < TOLERANCE_M &&
+                Math.abs(y) < TOLERANCE_M &&
+                Math.abs(rxError) < TOLERANCE_RAD
         ) {
             frontLeft.setPower(0);
             frontRight.setPower(0);
@@ -210,11 +209,11 @@ public class Driver {
         backRight.setVelocity(brSpeed, AngleUnit.RADIANS);
 
         if (DEBUG) {
-            telemetry.addData("Global X error", distanceUnits.toMeters(x));
-            telemetry.addData("Global Y error", distanceUnits.toMeters(y));
+            telemetry.addData("Global X error", x);
+            telemetry.addData("Global Y error", y);
             telemetry.addData("X error", xError);
             telemetry.addData("Y error", yError);
-            telemetry.addData("RX error", distanceUnits.toMeters(rxError));
+            telemetry.addData("RX error", rxError);
             telemetry.addData("FL speed", flSpeed);
             telemetry.addData("FR speed", frSpeed);
             telemetry.addData("BL speed", blSpeed);
@@ -269,7 +268,7 @@ public class Driver {
         currentVelocity = new Pose(
                 g_dx / loopTime,
                 g_dy / loopTime,
-                (heading - oldHeading) / loopTime
+                normalize(heading - oldHeading) / loopTime
         );
 
         switch (state) {
