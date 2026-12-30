@@ -34,13 +34,14 @@ public class Driver {
     private final DcMotorEx backRight;
     private final IMU imu;
     private final Telemetry telemetry;
+    private final ElapsedTime loopTimer = new ElapsedTime();
+    private final Queue<Command> commands = new ArrayDeque<>();
     private double oldFlEncoder;
     private double oldFrEncoder;
     private double oldBlEncoder;
     private double oldBrEncoder;
     private double heading;
     private double oldHeading;
-    private final ElapsedTime loopTimer = new ElapsedTime();
     private double lastTime = 0;
     private double xIntegral = 0;
     private double yIntegral = 0;
@@ -51,16 +52,18 @@ public class Driver {
     private double oldXError = 0;
     private double oldYError = 0;
     private double oldRxError = 0;
-
     private Pose currentPose;
     private Pose currentVelocity;
+    private DriverState state;
+    private Command currentCmd;
+    private double lastLoopTime = 0;
 
     public Driver(
             DcMotorEx frontLeft, DcMotorEx frontRight,
             DcMotorEx backLeft, DcMotorEx backRight,
             IMU imu,
             Telemetry telemetry
-            ) {
+    ) {
         this.frontLeft = frontLeft;
         this.frontRight = frontRight;
         this.backLeft = backLeft;
@@ -115,7 +118,8 @@ public class Driver {
      * Driver class was initialized
      * This result is only valid if {@link #loop()}
      * is called every loop
-     * @param angleUnits Angle units for pose
+     *
+     * @param angleUnits    Angle units for pose
      * @param distanceUnits Distance units for
      *                      pose
      * @return Current pose
@@ -132,7 +136,8 @@ public class Driver {
      * Get current velocities
      * This result is only valid if {@link #loop()}
      * is called every loop
-     * @param angleUnits Angle units for rotational velocity
+     *
+     * @param angleUnits    Angle units for rotational velocity
      * @param distanceUnits Distance units for
      *                      planar velocity
      * @return Current pose
@@ -148,8 +153,9 @@ public class Driver {
     /**
      * Drive to a given relative pose in the
      * global frame
-     * @param dPose Relative target pose
-     * @param angleUnits Angle units for pose
+     *
+     * @param dPose         Relative target pose
+     * @param angleUnits    Angle units for pose
      * @param distanceUnits Distance units for
      *                      pose
      * @return True if done, false otherwise
@@ -161,10 +167,10 @@ public class Driver {
         double x = distanceUnits.toMeters(dPose.x) - currentPose.x;
         double y = distanceUnits.toMeters(dPose.y) - currentPose.y;
         double rxError = angleUnits.toRadians(dPose.heading) - currentPose.heading;
-        if(
+        if (
                 Math.abs(x) < TOLERANCE_M &&
-                Math.abs(y) < TOLERANCE_M &&
-                Math.abs(rxError) < TOLERANCE_RAD
+                        Math.abs(y) < TOLERANCE_M &&
+                        Math.abs(rxError) < TOLERANCE_RAD
         ) {
             frontLeft.setPower(0);
             frontRight.setPower(0);
@@ -209,7 +215,7 @@ public class Driver {
         backLeft.setVelocity(blSpeed, AngleUnit.RADIANS);
         backRight.setVelocity(brSpeed, AngleUnit.RADIANS);
 
-        if(DEBUG) {
+        if (DEBUG) {
             telemetry.addData("Global X error", distanceUnits.toMeters(x));
             telemetry.addData("Global Y error", distanceUnits.toMeters(y));
             telemetry.addData("X error", xError);
@@ -233,17 +239,6 @@ public class Driver {
 
         return false;
     }
-
-    private enum DriverState {
-        GET_COMMAND,
-        RUN_COMMAND
-    }
-
-    private DriverState state;
-    private final Queue<Command> commands = new ArrayDeque<>();
-    private Command currentCmd;
-
-    private double lastLoopTime = 0;
 
     /**
      * To be called during loop() in an OpMode
@@ -283,10 +278,10 @@ public class Driver {
                 (heading - oldHeading) / loopTime
         );
 
-        switch(state) {
+        switch (state) {
             case GET_COMMAND:
                 Command cmd = commands.peek();
-                if(cmd != null) {
+                if (cmd != null) {
                     currentCmd = cmd;
                     commands.remove();
                     state = DriverState.RUN_COMMAND;
@@ -295,11 +290,11 @@ public class Driver {
 
             case RUN_COMMAND:
                 currentCmd.run();
-                if(currentCmd.isDone())
+                if (currentCmd.isDone())
                     state = DriverState.GET_COMMAND;
                 break;
         }
-        if(DEBUG) {
+        if (DEBUG) {
             telemetry.addData("FL wheel moved", flRadians);
             telemetry.addData("FR wheel moved", frRadians);
             telemetry.addData("BL wheel moved", blRadians);
@@ -338,7 +333,7 @@ public class Driver {
      * @return True if done, false otherwise
      */
     public boolean isCurrentCommandDone() {
-        if(currentCmd == null) return true;
+        if (currentCmd == null) return true;
         return currentCmd.isDone();
     }
 
@@ -349,5 +344,10 @@ public class Driver {
      */
     public boolean isCommandsEmpty() {
         return commands.isEmpty();
+    }
+
+    private enum DriverState {
+        GET_COMMAND,
+        RUN_COMMAND
     }
 }

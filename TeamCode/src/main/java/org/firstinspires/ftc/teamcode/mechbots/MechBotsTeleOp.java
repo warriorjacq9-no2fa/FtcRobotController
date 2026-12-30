@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -23,7 +22,7 @@ import org.firstinspires.ftc.teamcode.Pose;
  * TeleOp is how the drive team operates the robot
  * and is usually pretty simple
  */
-@TeleOp(name="MechBotsTeleOp")
+@TeleOp(name = "MechBotsTeleOp")
 public class MechBotsTeleOp extends LinearOpMode {
 
     /*
@@ -32,13 +31,14 @@ public class MechBotsTeleOp extends LinearOpMode {
      * from mm/s
      */
     private static final double SPEED = (500) / 52.0;
+    double pos = 0;
     private double SHOOTER_POWER = 0.15;
-
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake, sGate, shooter;
     private Servo gate, turret;
     private IMU imu;
     private LimelightDriver llDriver;
+    private double heading;
 
     private void drive() {
         /* Use x^3 for better sensitivity in the middle range of the joystick */
@@ -58,31 +58,30 @@ public class MechBotsTeleOp extends LinearOpMode {
         while (angle <= -Math.PI) angle += 2 * Math.PI;
         return angle;
     }
-    private double heading;
+
     private void runImu() {
         heading = normalize(imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
         telemetry.addData("Heading", heading);
     }
 
     private void runIntake() {
-        if(gamepad1.a) {
+        if (gamepad1.a) {
             intake.setPower(0);
         } else {
             intake.setPower(0.65);
         }
     }
 
-    double pos = 0;
     private void runShooter() {
-        if(gamepad2.left_trigger_pressed) {
+        if (gamepad2.left_trigger_pressed) {
             shooter.setPower(SHOOTER_POWER);
         } else {
             shooter.setPower(0);
         }
-        if(gamepad2.right_trigger_pressed) sGate.setPower(0.5);
+        if (gamepad2.right_trigger_pressed) sGate.setPower(0.5);
         else sGate.setPower(0);
-        if(gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
-        if(gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
+        if (gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
+        if (gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
         telemetry.addData("Shooter power", SHOOTER_POWER);
 
         /*if(gamepad2.right_trigger_pressed) {
@@ -98,11 +97,16 @@ public class MechBotsTeleOp extends LinearOpMode {
             llDriver.enableTargeting();
         }*/
 
-        if(gamepad2.aWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
-        else if(gamepad2.bWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
-        else if(gamepad2.xWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
-        else if(gamepad2.yWasPressed()) llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
+        if (gamepad2.aWasPressed())
+            llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
+        else if (gamepad2.bWasPressed())
+            llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
+        else if (gamepad2.xWasPressed())
+            llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
+        else if (gamepad2.yWasPressed())
+            llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
     }
+
     private void driveGlobal() {
         /* Use x^3 for less sensitivity in the middle range of the joystick */
         double x = -Math.pow(gamepad1.left_stick_y, 3);
@@ -174,7 +178,7 @@ public class MechBotsTeleOp extends LinearOpMode {
         );
 
         llDriver = new LimelightDriver(
-                new Pose(0, 3.66/2, 0), DistanceUnit.METER,
+                new Pose(0, 3.66 / 2, 0), DistanceUnit.METER,
                 45, -45, 1800, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
@@ -182,20 +186,20 @@ public class MechBotsTeleOp extends LinearOpMode {
 
         waitForStart();
 
-        while(opModeIsActive()) {
+        while (opModeIsActive()) {
             runImu();
-            if(gamepad1.left_trigger_pressed) {
+            if (gamepad1.left_trigger_pressed) {
                 intake.setPower(-0.5);
                 sGate.setPower(-1);
             } else {
                 runIntake();
                 runShooter();
             }
-            
-            if(gamepad1.right_bumper) {
+
+            if (gamepad1.right_bumper) {
                 imu.resetYaw();
             }
-            if(gamepad1.right_trigger_pressed) {
+            if (gamepad1.right_trigger_pressed) {
                 driveGlobal();
             } else {
                 drive();

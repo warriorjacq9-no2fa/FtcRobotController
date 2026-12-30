@@ -11,17 +11,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.commands.DriveCommand;
 import org.firstinspires.ftc.teamcode.commands.WaitCommand;
 
-@Autonomous(name="TestAuto")
+@Autonomous(name = "TestAuto")
 public class TestAuto extends OpMode {
 
     private Driver driver;
-
-    private enum AutoState {
-        INIT,
-        WAIT,
-        COMPLETE
-    }
-
     private AutoState state;
 
     @Override
@@ -52,13 +45,13 @@ public class TestAuto extends OpMode {
 
     @Override
     public void loop() {
-        switch(state) {
+        switch (state) {
             case INIT:
                 driver.doCommand(new DriveCommand(
                         new Pose(1, 1, 0),
                         AngleUnit.RADIANS, DistanceUnit.METER,
                         driver
-                        ));
+                ));
                 driver.doCommand(new WaitCommand(1.0));
                 driver.doCommand(new DriveCommand(
                         new Pose(0, 0, 0.5 * 2 * Math.PI),
@@ -75,7 +68,7 @@ public class TestAuto extends OpMode {
                 break;
 
             case WAIT:
-                if(driver.isCommandsEmpty())
+                if (driver.isCommandsEmpty())
                     state = AutoState.COMPLETE;
                 break;
 
@@ -85,5 +78,11 @@ public class TestAuto extends OpMode {
         }
         driver.loop();
         telemetry.update();
+    }
+
+    private enum AutoState {
+        INIT,
+        WAIT,
+        COMPLETE
     }
 }

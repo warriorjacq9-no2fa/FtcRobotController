@@ -10,15 +10,12 @@ import org.firstinspires.ftc.teamcode.Pose;
 import java.util.Locale;
 
 public class DriveCommand extends Command {
-    private enum DriveState {
-        DRIVING,
-        DONE
-    }
     private final Pose pose;
     private final AngleUnit angleUnits;
     private final DistanceUnit distanceUnits;
-    private DriveState state;
     private final Driver driver;
+    private DriveState state;
+
     public DriveCommand(
             Pose pose,
             AngleUnit angleUnits, DistanceUnit distanceUnits,
@@ -33,13 +30,13 @@ public class DriveCommand extends Command {
 
     @Override
     public void run() {
-        switch(state) {
+        switch (state) {
             case DRIVING:
                 boolean res = driver.drive(
                         pose,
                         angleUnits, distanceUnits
                 );
-                if(res) {
+                if (res) {
                     state = DriveState.DONE;
                 }
                 break;
@@ -54,5 +51,10 @@ public class DriveCommand extends Command {
     public String toString() {
         return String.format(Locale.ENGLISH, "DriveCommand(%s): %s",
                 this.pose.toString(), this.state.toString());
+    }
+
+    private enum DriveState {
+        DRIVING,
+        DONE
     }
 }

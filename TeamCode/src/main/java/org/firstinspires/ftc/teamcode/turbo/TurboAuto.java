@@ -19,18 +19,11 @@ import org.firstinspires.ftc.teamcode.Pose;
 import org.firstinspires.ftc.teamcode.commands.DriveCommand;
 import org.firstinspires.ftc.teamcode.commands.WaitCommand;
 
-@Autonomous(name="TurboAuto")
+@Autonomous(name = "TurboAuto")
 public class TurboAuto extends OpMode {
 
     private Driver driver;
     private LimelightDriver limelightDriver;
-
-    private enum AutoState {
-        INIT,
-        WAIT,
-        COMPLETE
-    }
-
     private AutoState state;
 
     @Override
@@ -61,7 +54,7 @@ public class TurboAuto extends OpMode {
 
         driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
         limelightDriver = new LimelightDriver(
-                new Pose(3.66/2, 0, 0), DistanceUnit.METER,
+                new Pose(3.66 / 2, 0, 0), DistanceUnit.METER,
                 90, -90, 300, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
@@ -73,7 +66,7 @@ public class TurboAuto extends OpMode {
 
     @Override
     public void loop() {
-        switch(state) {
+        switch (state) {
             case INIT:
                 driver.doCommand(new DriveCommand(
                         new Pose(1, 12, 0),
@@ -85,7 +78,7 @@ public class TurboAuto extends OpMode {
                 break;
 
             case WAIT:
-                if(driver.isCommandsEmpty())
+                if (driver.isCommandsEmpty())
                     state = AutoState.COMPLETE;
                 break;
 
@@ -96,5 +89,11 @@ public class TurboAuto extends OpMode {
         driver.loop();
         limelightDriver.loop();
         telemetry.update();
+    }
+
+    private enum AutoState {
+        INIT,
+        WAIT,
+        COMPLETE
     }
 }

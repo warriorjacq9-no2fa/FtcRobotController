@@ -7,15 +7,14 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.LimelightDriver;
 import org.firstinspires.ftc.teamcode.Driver;
+import org.firstinspires.ftc.teamcode.LimelightDriver;
 import org.firstinspires.ftc.teamcode.Pose;
 
 /*
@@ -24,7 +23,7 @@ import org.firstinspires.ftc.teamcode.Pose;
  * TeleOp is how the drive team operates the robot
  * and is usually pretty simple
  */
-@TeleOp(name="TurboTeleOp")
+@TeleOp(name = "TurboTeleOp")
 public class TurboTeleOp extends LinearOpMode {
 
     /*
@@ -43,6 +42,8 @@ public class TurboTeleOp extends LinearOpMode {
     private DcMotorEx up, shooter;
     private Servo turret;
     private IMU imu;
+    private double heading;
+    private double pos = 0;
 
     private void drive() {
         /* Use x^3 for better sensitivity in the middle range of the joystick */
@@ -62,15 +63,14 @@ public class TurboTeleOp extends LinearOpMode {
         while (angle <= -Math.PI) angle += 2 * Math.PI;
         return angle;
     }
-    private double heading;
+
     private void runImu() {
         heading = normalize(imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
         telemetry.addData("Heading", heading);
     }
-    private double pos = 0;
 
     private void runShooter() {
-        if(gamepad2.left_bumper) {
+        if (gamepad2.left_bumper) {
             sGate.setPower(1);
             up.setPower(1);
         } else {
@@ -78,7 +78,7 @@ public class TurboTeleOp extends LinearOpMode {
             up.setPower(0);
         }
 
-        if(gamepad2.left_trigger_pressed) {
+        if (gamepad2.left_trigger_pressed) {
             /*
              * This just adds a small variance to
              * the shooter control. Using x^1/3
@@ -93,12 +93,12 @@ public class TurboTeleOp extends LinearOpMode {
             shooter.setPower(0);
         }
 
-        if(gamepad2.right_trigger_pressed) {
+        if (gamepad2.right_trigger_pressed) {
             pos += 0.1 * Math.pow(gamepad2.right_stick_x, 3);
-            if(pos > limelightDriver.MAX_POSITION) {
+            if (pos > limelightDriver.MAX_POSITION) {
                 pos = limelightDriver.MAX_POSITION;
             }
-            if(pos < limelightDriver.MIN_POSITION) {
+            if (pos < limelightDriver.MIN_POSITION) {
                 pos = limelightDriver.MIN_POSITION;
             }
             limelightDriver.overrideTargeting(pos);
@@ -107,23 +107,28 @@ public class TurboTeleOp extends LinearOpMode {
             limelightDriver.enableTargeting();
         }
 
-        if(gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
-        if(gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
+        if (gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
+        if (gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
         telemetry.addData("Shooter power", SHOOTER_POWER);
 
-        if(gamepad2.aWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
-        else if(gamepad2.bWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
-        else if(gamepad2.xWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
-        else if(gamepad2.yWasPressed()) limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
+        if (gamepad2.aWasPressed())
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
+        else if (gamepad2.bWasPressed())
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
+        else if (gamepad2.xWasPressed())
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
+        else if (gamepad2.yWasPressed())
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
     }
 
     private void runIntake() {
-        if(gamepad1.a) {
+        if (gamepad1.a) {
             intake.setPower(0);
         } else {
             intake.setPower(-0.75);
         }
     }
+
     private void driveGlobal() {
         /* Use x^3 for less sensitivity in the middle range of the joystick */
         double x = -Math.pow(gamepad1.left_stick_y, 3);
@@ -175,7 +180,7 @@ public class TurboTeleOp extends LinearOpMode {
 
         Driver driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
         limelightDriver = new LimelightDriver(
-                new Pose(3.66/2, 0, 0), DistanceUnit.METER,
+                new Pose(3.66 / 2, 0, 0), DistanceUnit.METER,
                 90, -90, 300, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
@@ -183,19 +188,19 @@ public class TurboTeleOp extends LinearOpMode {
 
         waitForStart();
 
-        while(opModeIsActive()) {
+        while (opModeIsActive()) {
             runImu();
             runIntake();
             runShooter();
-            if(gamepad1.left_trigger_pressed) {
+            if (gamepad1.left_trigger_pressed) {
                 intake.setPower(0.75);
                 sGate.setPower(-1);
                 up.setPower(-1);
             }
-            if(gamepad1.right_bumper) {
+            if (gamepad1.right_bumper) {
                 imu.resetYaw();
             }
-            if(gamepad1.right_trigger_pressed) {
+            if (gamepad1.right_trigger_pressed) {
                 driveGlobal();
             } else {
                 drive();

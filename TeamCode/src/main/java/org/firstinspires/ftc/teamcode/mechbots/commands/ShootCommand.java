@@ -11,33 +11,29 @@ import java.util.Locale;
 
 public class ShootCommand extends Command {
     private static final double SHOOTER_SPEED = (4500.0 / 60) * 28;
-    private enum ShootState {
-        SPIN,
-        SHOOTING,
-        DONE
-    }
-    private ShootState state;
     private final DcMotorEx shooter;
     private final DcMotorEx sGate;
     private final ElapsedTime shootTimer = new ElapsedTime();
+    private ShootState state;
 
     public ShootCommand(DcMotorEx shooter, DcMotorEx sGate) {
         this.shooter = shooter;
         this.sGate = sGate;
         this.state = ShootState.SPIN;
     }
+
     @Override
     public void run() {
-        switch(state) {
+        switch (state) {
             case SPIN:
                 shooter.setVelocity(SHOOTER_SPEED);
                 shootTimer.reset();
                 state = ShootState.SHOOTING;
                 break;
             case SHOOTING:
-                if(shootTimer.seconds() > 1) {
+                if (shootTimer.seconds() > 1) {
                     sGate.setPower(0.5);
-                } else if(shootTimer.seconds() > 2) {
+                } else if (shootTimer.seconds() > 2) {
                     shooter.setVelocity(0);
                     sGate.setPower(0);
                     state = ShootState.DONE;
@@ -53,5 +49,11 @@ public class ShootCommand extends Command {
     public String toString() {
         return String.format(Locale.ENGLISH, "ShootCommand(): %s",
                 this.state.toString());
+    }
+
+    private enum ShootState {
+        SPIN,
+        SHOOTING,
+        DONE
     }
 }

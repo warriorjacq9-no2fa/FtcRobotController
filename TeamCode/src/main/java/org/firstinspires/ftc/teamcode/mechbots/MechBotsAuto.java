@@ -17,18 +17,11 @@ import org.firstinspires.ftc.teamcode.commands.DriveCommand;
 import org.firstinspires.ftc.teamcode.commands.WaitCommand;
 import org.firstinspires.ftc.teamcode.mechbots.commands.ShootCommand;
 
-@Autonomous(name="MechBotsAuto")
+@Autonomous(name = "MechBotsAuto")
 public class MechBotsAuto extends OpMode {
     private DcMotorEx shooter, sGate;
 
     private Driver driver;
-
-    private enum AutoState {
-        INIT,
-        WAIT,
-        COMPLETE
-    }
-
     private AutoState state;
 
     @Override
@@ -64,7 +57,7 @@ public class MechBotsAuto extends OpMode {
 
     @Override
     public void loop() {
-        switch(state) {
+        switch (state) {
             case INIT:
                 driver.doCommand(new ShootCommand(shooter, sGate));
                 driver.doCommand(new DriveCommand(
@@ -77,7 +70,7 @@ public class MechBotsAuto extends OpMode {
                 break;
 
             case WAIT:
-                if(driver.isCommandsEmpty())
+                if (driver.isCommandsEmpty())
                     state = AutoState.COMPLETE;
                 break;
 
@@ -87,5 +80,11 @@ public class MechBotsAuto extends OpMode {
         }
         driver.loop();
         telemetry.update();
+    }
+
+    private enum AutoState {
+        INIT,
+        WAIT,
+        COMPLETE
     }
 }
