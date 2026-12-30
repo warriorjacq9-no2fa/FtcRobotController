@@ -28,44 +28,27 @@ public class LimelightDriver {
     public static double PROJECTILE_SPEED = 0;
     public static double TURRET_GEAR_RATIO = 1.0 / 2.75;
     public static boolean DEBUG = true;
-
-    /* Instance config variables */
-    public double MAX_POSITION;
-    public double MIN_POSITION;
-    public double SERVO_MAX_RANGE;
-
     private final Limelight3A ll;
     private final Servo turret;
     private final Driver driver;
     private final Telemetry telemetry;
-    private double targetPosition = 0;
-    Pose targetPose;
     private final ElapsedTime loopTimer = new ElapsedTime();
     private final ElapsedTime memTrackTimer = new ElapsedTime();
-    private double lastTime = 0;
-    private boolean enable = true;
-
-    public enum FiducialSets {
-        RED_FAR,
-        RED_CLOSE,
-        BLUE_CLOSE,
-        BLUE_FAR
-    }
-
-    private final ArrayList<Integer>[] fiducialSets = new ArrayList[] {
+    private final ArrayList<Integer>[] fiducialSets = new ArrayList[]{
             new ArrayList<>(Arrays.asList(30, 31, 32, 33)),
             new ArrayList<>(Arrays.asList(34, 35, 36, 37)),
             new ArrayList<>(Arrays.asList(38, 39, 40, 41)),
             new ArrayList<>(Arrays.asList(42, 43, 44, 45)),
     };
+    /* Instance config variables */
+    public double MAX_POSITION;
+    public double MIN_POSITION;
+    public double SERVO_MAX_RANGE;
+    Pose targetPose;
+    private double targetPosition = 0;
+    private double lastTime = 0;
+    private boolean enable = true;
     private FiducialSets currentFiducialSet;
-
-    private enum LimelightState {
-        LL_IDLE,
-        LL_TRACK,
-        LL_MEM
-    }
-
     private LimelightState state;
 
     public LimelightDriver(
@@ -89,7 +72,7 @@ public class LimelightDriver {
         this.MIN_POSITION = aUnits.toRadians(minPos);
         this.SERVO_MAX_RANGE = aUnits.toRadians(servoMax);
 
-        if(limelight != null) {
+        if (limelight != null) {
             this.ll = limelight;
             ll.pipelineSwitch(0);
             ll.start();
@@ -113,7 +96,7 @@ public class LimelightDriver {
     double getPerpendicularVelocity(Pose targetPose, Pose velocity) {
         /* Get distance to target */
         double magnitude = Math.hypot(targetPose.x, targetPose.y);
-        if(magnitude < 1e-6) return 0;
+        if (magnitude < 1e-6) return 0;
 
         /*
          * Create a unit vector from targetPose
@@ -125,7 +108,7 @@ public class LimelightDriver {
         /*
          * Use the cross product to get velocity
          * perpendicular to the target
-        */
+         */
         return velocity.y * ux - velocity.x * uy;
     }
 
@@ -144,13 +127,13 @@ public class LimelightDriver {
 
     public void loop() {
         LLResult res = null;
-        if(ll != null) res = ll.getLatestResult();
+        if (ll != null) res = ll.getLatestResult();
 
         double currentTime = loopTimer.seconds();
         double loopTime = currentTime - lastTime;
         lastTime = currentTime;
 
-        if(enable) {
+        if (enable) {
             switch (state) {
                 case LL_IDLE:
                     // Just do nothing here
@@ -182,17 +165,20 @@ public class LimelightDriver {
                             targetPose.y - currentPose.y,
                             0
                     ), currentVelocity);
+                    double leadAngleAdjustment = (PROJECTILE_SPEED > 0) ? Math.asin(
+                            Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
+                    ) : 0;
 
                     double targetAngle = Math.atan2(
                             targetPose.y - currentPose.y,
                             targetPose.x - currentPose.x
                     );
-                    if (PROJECTILE_SPEED > 0)
-                        targetAngle -= Math.asin(
-                            Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
-                        );
-                    targetAngle = normalize(targetAngle);
-                    targetPosition = normalize(targetAngle - currentPose.heading);
+
+                    targetPosition = normalize(
+                            targetAngle
+                                    - currentPose.heading
+                                    - leadAngleAdjustment
+                    );
 
                     if (DEBUG) {
                         telemetry.addData("Memory track target X", targetPose.x);
@@ -218,40 +204,51 @@ public class LimelightDriver {
                     for (LLResultTypes.FiducialResult fid : fidRes) {
                         if (fiducialSets[currentFiducialSet.ordinal()].contains(fid.getFiducialId())) {
                             found = true;
+                            memTrackTimer.reset();
                             Position pos = fid.getTargetPoseCameraSpace().getPosition();
-                            Pose cur = driver.getCurrentPose(AngleUnit.RADIANS, DistanceUnit.METER);
-                            double a = cur.heading + targetPosition;
+
+                            Pose currentPose = driver.getCurrentPose(AngleUnit.RADIANS, DistanceUnit.METER);
+                            Pose currentVelocity = driver.getCurrentVelocity(AngleUnit.RADIANS, DistanceUnit.METER);
+
+                            double a = currentPose.heading + targetPosition;
                             targetPose = new Pose(
-                                    cur.x + pos.z * Math.cos(a) + pos.x * Math.sin(a),
-                                    cur.y + pos.z * Math.sin(a) - pos.x * Math.cos(a),
+                                    currentPose.x + pos.z * Math.cos(a) + pos.x * Math.sin(a),
+                                    currentPose.y + pos.z * Math.sin(a) - pos.x * Math.cos(a),
                                     0
                             );
+
+                            double curVelTargetSpace = getPerpendicularVelocity(new Pose(
+                                    targetPose.x - currentPose.x,
+                                    targetPose.y - currentPose.y,
+                                    0
+                            ), currentVelocity);
+                            double leadAngleAdjustment = (PROJECTILE_SPEED > 0) ? Math.asin(
+                                    Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
+                            ) : 0;
+
                             targetPosition = normalize(
-                                    targetPosition - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
+                                    targetPosition
+                                            - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
+                                            - leadAngleAdjustment
                             );
                             break;
                         }
                     }
 
-                    if (!found) {
-                        if (memTrackTimer.seconds() > 0.1) {
-                            memTrackTimer.reset();
-                            // Lost lock, start memory track
-                            state = LimelightState.LL_MEM;
-                        }
-                        break;
+                    if (!found && memTrackTimer.seconds() > 0.1) {
+                        // Lost lock, start memory track
+                        memTrackTimer.reset();
+                        state = LimelightState.LL_MEM;
                     }
-
-                    memTrackTimer.reset();
                     break;
                 }
             }
         }
 
-        if(targetPosition > MAX_POSITION) {
+        if (targetPosition > MAX_POSITION) {
             targetPosition = MAX_POSITION;
         }
-        if(targetPosition < MIN_POSITION) {
+        if (targetPosition < MIN_POSITION) {
             targetPosition = MIN_POSITION;
         }
 
@@ -262,7 +259,7 @@ public class LimelightDriver {
 
         turret.setPosition(servoPosition);
 
-        if(DEBUG) {
+        if (DEBUG) {
             telemetry.addData("Target position", targetPosition);
             telemetry.addData("Servo position", servoPosition);
             telemetry.addData("Loop time", loopTime);
@@ -270,5 +267,18 @@ public class LimelightDriver {
 
         telemetry.addData("Fiducial set", currentFiducialSet);
         telemetry.addData("State", state);
+    }
+
+    public enum FiducialSets {
+        RED_FAR,
+        RED_CLOSE,
+        BLUE_CLOSE,
+        BLUE_FAR
+    }
+
+    private enum LimelightState {
+        LL_IDLE,
+        LL_TRACK,
+        LL_MEM
     }
 }
