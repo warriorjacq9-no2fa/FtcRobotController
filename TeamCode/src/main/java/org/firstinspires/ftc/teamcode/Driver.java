@@ -86,12 +86,6 @@ public class Driver {
         backLeft.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
         backRight.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
 
-        /*
-         * RUN_USING_ENCODER uses the motor
-         * controller's integrated hardware
-         * PID control, which helps to control
-         * wheel slip
-         */
         frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         frontRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);

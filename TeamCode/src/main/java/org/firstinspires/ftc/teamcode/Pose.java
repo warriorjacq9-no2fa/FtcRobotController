@@ -4,6 +4,13 @@ import androidx.annotation.NonNull;
 
 import java.util.Locale;
 
+/**
+ * Class to hold position and heading
+ * Position is:
+ * +x = forward
+ * +y = left
+ * Heading is 0-centered, with +heading as CCW
+ */
 public class Pose {
     public final double x, y, heading;
 

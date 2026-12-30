@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -37,10 +38,8 @@ public class TurboTeleOp extends LinearOpMode {
     private LimelightDriver limelightDriver;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
-    private DcMotorEx intake;
+    private DcMotorEx intake, up, shooter;
     private CRServo sGate;
-    private DcMotorEx up, shooter;
-    private Servo turret;
     private IMU imu;
     private double heading;
     private double pos = 0;
@@ -78,29 +77,13 @@ public class TurboTeleOp extends LinearOpMode {
             up.setPower(0);
         }
 
-        if (gamepad2.left_trigger_pressed) {
-            /*
-             * This just adds a small variance to
-             * the shooter control. Using x^1/3
-             * on the trigger makes it more
-             * sensitive close to 0 (or in our
-             * case 0.5 since we shift the graph
-             * using x - 0.5)
-             */
-
+        if (gamepad2.left_trigger_pressed)
             shooter.setPower(SHOOTER_POWER);
-        } else {
+        else
             shooter.setPower(0);
-        }
 
         if (gamepad2.right_trigger_pressed) {
             pos += 0.1 * Math.pow(gamepad2.right_stick_x, 3);
-            if (pos > limelightDriver.MAX_POSITION) {
-                pos = limelightDriver.MAX_POSITION;
-            }
-            if (pos < limelightDriver.MIN_POSITION) {
-                pos = limelightDriver.MIN_POSITION;
-            }
             limelightDriver.overrideTargeting(pos);
             telemetry.addData("Manual position", pos);
         } else {
@@ -122,11 +105,10 @@ public class TurboTeleOp extends LinearOpMode {
     }
 
     private void runIntake() {
-        if (gamepad1.a) {
+        if (gamepad1.a)
             intake.setPower(0);
-        } else {
-            intake.setPower(-0.75);
-        }
+        else
+            intake.setPower(0.75);
     }
 
     private void driveGlobal() {
@@ -147,11 +129,7 @@ public class TurboTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        /*
-         * Get pointers to the motors in the robot
-         * The deviceName string is the name we
-         * enter in the controller
-         */
+
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
@@ -160,11 +138,12 @@ public class TurboTeleOp extends LinearOpMode {
         up = hardwareMap.get(DcMotorEx.class, "up");
         sGate = hardwareMap.get(CRServo.class, "sGate");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
-        turret = hardwareMap.get(Servo.class, "turret");
+        Servo turret = hardwareMap.get(Servo.class, "turret");
         imu = hardwareMap.get(IMU.class, "imu");
 
         Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
 
+        /* TODO: check orientations */
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.DOWN,
                 RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
@@ -172,13 +151,18 @@ public class TurboTeleOp extends LinearOpMode {
         imu.initialize(new IMU.Parameters(orientationOnRobot));
         imu.resetYaw();
 
-        intake.setDirection(DcMotorEx.Direction.REVERSE);
+        turret.setPosition(0.5);
+
         shooter.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         frontRight.setDirection(DcMotorEx.Direction.REVERSE);
         backRight.setDirection(DcMotorEx.Direction.REVERSE);
 
-        Driver driver = new Driver(frontLeft, frontRight, backLeft, backRight, imu, telemetry);
+        Driver driver = new Driver(
+                frontLeft, frontRight, backLeft, backRight,
+                imu, telemetry
+        );
+
         limelightDriver = new LimelightDriver(
                 new Pose(3.66 / 2, 0, 0), DistanceUnit.METER,
                 90, -90, 300, AngleUnit.DEGREES,

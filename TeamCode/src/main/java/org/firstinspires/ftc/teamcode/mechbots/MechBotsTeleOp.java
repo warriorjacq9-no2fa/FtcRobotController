@@ -31,13 +31,13 @@ public class MechBotsTeleOp extends LinearOpMode {
      * from mm/s
      */
     private static final double SPEED = (500) / 52.0;
-    double pos = 0;
+    private double pos = 0;
     private double SHOOTER_POWER = 0.15;
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake, sGate, shooter;
-    private Servo gate, turret;
+    private Servo gate;
     private IMU imu;
-    private LimelightDriver llDriver;
+    private LimelightDriver limelightDriver;
     private double heading;
 
     private void drive() {
@@ -73,38 +73,36 @@ public class MechBotsTeleOp extends LinearOpMode {
     }
 
     private void runShooter() {
-        if (gamepad2.left_trigger_pressed) {
+        if (gamepad2.right_trigger_pressed)
+            sGate.setPower(0.5);
+        else
+            sGate.setPower(0);
+
+        if (gamepad2.left_trigger_pressed)
             shooter.setPower(SHOOTER_POWER);
-        } else {
+        else
             shooter.setPower(0);
+
+        if(gamepad2.right_trigger_pressed) {
+            pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
+            limelightDriver.overrideTargeting(pos);
+            telemetry.addData("Manual position", pos);
+        } else {
+            limelightDriver.enableTargeting();
         }
-        if (gamepad2.right_trigger_pressed) sGate.setPower(0.5);
-        else sGate.setPower(0);
+
         if (gamepad2.dpadUpWasPressed() && SHOOTER_POWER < 1) SHOOTER_POWER += 0.05;
         if (gamepad2.dpadDownWasPressed() && SHOOTER_POWER > 0) SHOOTER_POWER -= 0.05;
         telemetry.addData("Shooter power", SHOOTER_POWER);
 
-        /*if(gamepad2.right_trigger_pressed) {
-            pos -= 0.1 * Math.pow(gamepad2.right_stick_x, 3);
-            if(pos > llDriver.MAX_POSITION) {
-                pos = llDriver.MAX_POSITION;
-            }
-            if(pos < llDriver.MIN_POSITION) {
-                pos = llDriver.MIN_POSITION;
-            }
-            llDriver.overrideTargeting(pos);
-        } else {
-            llDriver.enableTargeting();
-        }*/
-
         if (gamepad2.aWasPressed())
-            llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_CLOSE);
         else if (gamepad2.bWasPressed())
-            llDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.BLUE_FAR);
         else if (gamepad2.xWasPressed())
-            llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_CLOSE);
         else if (gamepad2.yWasPressed())
-            llDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
+            limelightDriver.setFiducialSet(LimelightDriver.FiducialSets.RED_FAR);
     }
 
     private void driveGlobal() {
@@ -125,61 +123,45 @@ public class MechBotsTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        /*
-         * Get pointers to the motors in the robot
-         * The deviceName string is the name we
-         * enter in the controller
-         */
+
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
-        sGate = hardwareMap.get(DcMotorEx.class, "sGate");
         gate = hardwareMap.get(Servo.class, "gate");
-        turret = hardwareMap.get(Servo.class, "turret");
+        sGate = hardwareMap.get(DcMotorEx.class, "sGate");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        Servo turret = hardwareMap.get(Servo.class, "turret");
         imu = hardwareMap.get(IMU.class, "imu");
+
         Limelight3A ll = hardwareMap.get(Limelight3A.class, "limelight");
+
+        /* TODO: check orientations */
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.DOWN,
                 RevHubOrientationOnRobot.UsbFacingDirection.LEFT
         );
         imu.initialize(new IMU.Parameters(orientationOnRobot));
+        imu.resetYaw();
 
         turret.setPosition(0.5);
 
         intake.setDirection(DcMotorEx.Direction.REVERSE);
         sGate.setDirection(DcMotorEx.Direction.REVERSE);
-
         shooter.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
-        frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-
-        backRight.setDirection(DcMotorEx.Direction.REVERSE);
         frontRight.setDirection(DcMotorEx.Direction.REVERSE);
-
-        frontLeft.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        frontRight.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        backLeft.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        backRight.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-
-        frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        frontRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        backRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        backRight.setDirection(DcMotorEx.Direction.REVERSE);
 
         Driver driver = new Driver(
                 frontLeft, frontRight, backLeft, backRight,
                 imu, telemetry
         );
 
-        llDriver = new LimelightDriver(
+        limelightDriver = new LimelightDriver(
                 new Pose(0, 3.66 / 2, 0), DistanceUnit.METER,
-                45, -45, 1800, AngleUnit.DEGREES,
+                45, -45, 300, AngleUnit.DEGREES,
                 ll, turret, LimelightDriver.FiducialSets.BLUE_CLOSE,
                 driver, telemetry
         );
@@ -205,7 +187,7 @@ public class MechBotsTeleOp extends LinearOpMode {
                 drive();
             }
             driver.loop();
-            //llDriver.loop();
+            limelightDriver.loop();
             telemetry.update();
         }
     }
