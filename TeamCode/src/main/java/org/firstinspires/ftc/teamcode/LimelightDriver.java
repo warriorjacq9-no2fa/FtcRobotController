@@ -168,6 +168,7 @@ public class LimelightDriver {
                             }
                         }
                         if (found) {
+                            memTrackTimer.reset();
                             state = LimelightState.LL_TRACK;
                             break;
                         }
@@ -186,9 +187,10 @@ public class LimelightDriver {
                             targetPose.y - currentPose.y,
                             targetPose.x - currentPose.x
                     );
-                    if (PROJECTILE_SPEED > 0) targetAngle += Math.asin(
+                    if (PROJECTILE_SPEED > 0)
+                        targetAngle -= Math.asin(
                             Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
-                    );
+                        );
                     targetAngle = normalize(targetAngle);
                     targetPosition = normalize(targetAngle - currentPose.heading);
 
@@ -197,13 +199,6 @@ public class LimelightDriver {
                         telemetry.addData("Memory track target Y", targetPose.y);
                         telemetry.addData("Memory track target angle", targetAngle);
                     }
-
-                    // Adjust stored target position for movement
-                    targetPose = new Pose(
-                            targetPose.x - currentVelocity.x * loopTime,
-                            targetPose.y - currentVelocity.y * loopTime,
-                            0
-                    );
                     break;
                 }
 
