@@ -4,8 +4,6 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.PIDCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -21,38 +19,30 @@ import java.util.List;
 @Config
 public class LimelightDriver {
     /* Config variables */
-    public static boolean DEBUG = true;
-    /* Min and max position in radians, positive = CCW */
-    public double MAX_POSITION;
-    public double MIN_POSITION;
-    public static PIDCoefficients pid = new PIDCoefficients(3, 0, 0);
-
-    /* Instance config variables */
-    public double ENCODER_CPR = 537.7;
-    public double TURRET_GEAR_RATIO = 1.0 / 2.75;
-    public double SERVO_MAX_RANGE; // Max range in radians
     /*
      * Speed of turret projectile in meters per second
      * Used for calculating lead angle
      * Set to 0 to disable
      */
 
-    public double PROJECTILE_SPEED = 0;
+    public static double PROJECTILE_SPEED = 0;
+    public static double TURRET_GEAR_RATIO = 1.0 / 2.75;
+    public static boolean DEBUG = true;
 
-    private Limelight3A ll;
-    private final DcMotorEx turretMotor;
-    private final Servo turretServo;
+    /* Instance config variables */
+    public double MAX_POSITION;
+    public double MIN_POSITION;
+    public double SERVO_MAX_RANGE;
+
+    private final Limelight3A ll;
+    private final Servo turret;
     private final Driver driver;
     private final Telemetry telemetry;
-    // 0-centered, radians
-    private double position = 0;
     private double targetPosition = 0;
     Pose targetPose;
-    private double oldEncoder = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
     private final ElapsedTime memTrackTimer = new ElapsedTime();
     private double lastTime = 0;
-    private double xIntegral = 0, xDerivative = 0, oldXError = 0;
     private boolean enable = true;
 
     public enum FiducialSets {
@@ -81,7 +71,7 @@ public class LimelightDriver {
     public LimelightDriver(
             Pose startPose, DistanceUnit units,
             double maxPos, double minPos, double servoMax, AngleUnit aUnits,
-            Limelight3A limelight, Object turret,
+            Limelight3A limelight, Servo turret,
             FiducialSets fiducialSet,
             Driver driver, Telemetry telemetry
     ) {
@@ -91,16 +81,7 @@ public class LimelightDriver {
                 units.toMeters(startPose.y),
                 0
         );
-        if(turret instanceof DcMotorEx) {
-            this.turretMotor = (DcMotorEx) turret;
-            this.turretServo = null;
-        } else if(turret instanceof Servo) {
-            this.turretServo = (Servo) turret;
-            this.turretServo.setPosition(0.5);
-            this.turretMotor = null;
-        } else {
-            throw new RuntimeException("Turret must be either a Servo or a DcMotorEx");
-        }
+        this.turret = turret;
         this.driver = driver;
         this.telemetry = telemetry;
 
@@ -116,20 +97,11 @@ public class LimelightDriver {
             this.ll = null;
         }
 
-        if(turretMotor != null) {
-            turretMotor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-            turretMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-            turretMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        } else {
-            turretServo.setDirection(Servo.Direction.FORWARD);
-        }
+        turret.setDirection(Servo.Direction.FORWARD);
 
         loopTimer.reset();
 
         state = LimelightState.LL_MEM;
-    }
-    double filter(double a, double b) {
-        return 0.2 * a + (1 - 0.2) * b;
     }
 
     double normalize(double angle) {
@@ -178,19 +150,6 @@ public class LimelightDriver {
         double loopTime = currentTime - lastTime;
         lastTime = currentTime;
 
-        if(turretMotor != null) {
-            double encoder = turretMotor.getCurrentPosition();
-            position += ((encoder - oldEncoder) / ENCODER_CPR * TURRET_GEAR_RATIO) * 2 * Math.PI;
-            position = normalize(position);
-            oldEncoder = encoder;
-        } else {
-            position = normalize(
-            (turretServo.getPosition() - 0.5)
-                    * SERVO_MAX_RANGE
-                    * TURRET_GEAR_RATIO
-            );
-        }
-
         if(enable) {
             switch (state) {
                 case LL_IDLE:
@@ -227,19 +186,16 @@ public class LimelightDriver {
                             targetPose.y - currentPose.y,
                             targetPose.x - currentPose.x
                     );
-                    if (PROJECTILE_SPEED > 0) targetAngle += Math.asin(
+                    if(PROJECTILE_SPEED > 0) targetAngle += Math.asin(
                             Math.max(Math.min(curVelTargetSpace / PROJECTILE_SPEED, 1), -1)
                     );
                     targetAngle = normalize(targetAngle);
-                    double currentAngle = normalize(currentPose.heading + position);
-
-                    targetPosition = normalize(position - (currentAngle - targetAngle));
+                    targetPosition = normalize(targetAngle - currentPose.heading);
 
                     if (DEBUG) {
                         telemetry.addData("Memory track target X", targetPose.x);
                         telemetry.addData("Memory track target Y", targetPose.y);
                         telemetry.addData("Memory track target angle", targetAngle);
-                        telemetry.addData("Memory track current angle", currentAngle);
                     }
 
                     // Adjust stored target position for movement
@@ -268,14 +224,14 @@ public class LimelightDriver {
                             found = true;
                             Position pos = fid.getTargetPoseCameraSpace().getPosition();
                             Pose cur = driver.getCurrentPose();
-                            double a = cur.heading + position;
+                            double a = cur.heading + targetPosition;
                             targetPose = new Pose(
                                     cur.x + pos.z * Math.cos(a) + pos.x * Math.sin(a),
                                     cur.y + pos.z * Math.sin(a) - pos.x * Math.cos(a),
                                     0
                             );
                             targetPosition = normalize(
-                                    position - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
+                                    targetPosition - AngleUnit.DEGREES.toRadians(fid.getTargetXDegrees())
                             );
                             break;
                         }
@@ -302,36 +258,16 @@ public class LimelightDriver {
             targetPosition = MIN_POSITION;
         }
 
-        double xError = normalize(targetPosition - position);
+        double servoPosition = 0.5
+                + targetPosition / (SERVO_MAX_RANGE * TURRET_GEAR_RATIO);
 
-        xIntegral += xError * loopTime;
+        servoPosition = Math.max(0, Math.min(1, servoPosition));
 
-        if(loopTime > 1e-8) xDerivative = filter((xError - oldXError) / loopTime, xDerivative);
-        else xDerivative = 0;
+        turret.setPosition(servoPosition);
 
-        double xUt = pid.p * xError + pid.i * xIntegral + pid.d * xDerivative;
-
-        oldXError = xError;
-
-        if (turretMotor != null) {
-            turretMotor.setVelocity(xUt / TURRET_GEAR_RATIO, AngleUnit.RADIANS);
-        } else {
-            double clamped = Math.max(MIN_POSITION,
-                    Math.min(MAX_POSITION, targetPosition));
-
-            double servoPosition = 0.5
-                    + clamped / (SERVO_MAX_RANGE * TURRET_GEAR_RATIO);
-
-            servoPosition = Math.max(0, Math.min(1, servoPosition));
-
-            turretServo.setPosition(servoPosition);
-        }
         if(DEBUG) {
-            telemetry.addData("Angle error", xError);
-            telemetry.addData("PID out", xUt);
-            telemetry.addData("PID integral", xIntegral);
-            telemetry.addData("PID derivative", xDerivative);
-            telemetry.addData("Position", position);
+            telemetry.addData("Target position", targetPosition);
+            telemetry.addData("Servo position", servoPosition);
             telemetry.addData("Loop time", loopTime);
         }
 
